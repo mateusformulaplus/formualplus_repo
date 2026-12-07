@@ -37,7 +37,7 @@ declare module 'fastify' {
   }
 }
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 const ACCESS_TOKEN_TTL_MS = 1000 * 60 * 15;
 const REFRESH_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 const SESSION_SECRET =

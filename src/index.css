@@ -21,3 +21,8 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+input.auth-password-input::-ms-reveal,
+input.auth-password-input::-ms-clear {
+  display: none;
+}
