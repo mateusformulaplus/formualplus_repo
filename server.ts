@@ -41,7 +41,11 @@ const PORT = Number(process.env.PORT || 3000);
 const ACCESS_TOKEN_TTL_MS = 1000 * 60 * 15;
 const REFRESH_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 const allowedOrigins = new Set(
-  [process.env.APP_URL, ...(process.env.CORS_ORIGINS || '').split(',')]
+  [
+    'https://formulaplusreven.vercel.app',
+    process.env.APP_URL,
+    ...(process.env.CORS_ORIGINS || '').split(','),
+  ]
     .map((origin) => origin?.trim())
     .filter((origin): origin is string => Boolean(origin))
     .map((origin) => new URL(origin).origin)
