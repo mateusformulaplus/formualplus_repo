@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model SystemMeta {
+  key   String @id
+  value String
+}
+
+model User {
+  id                 String    @id
+  name               String
+  email              String    @unique
+  role               String
+  permViewDashboard  Boolean   @default(true)
+  permViewProducts   Boolean   @default(true)
+  permManageProducts Boolean   @default(false)
+  permStockEntry     Boolean   @default(false)
+  permStockWriteOff  Boolean   @default(false)
+  permViewReports    Boolean   @default(false)
+  permManageUsers    Boolean   @default(false)
+  permViewAuditLogs  Boolean   @default(false)
+  active             Boolean   @default(true)
+  isPrimaryAdmin     Boolean   @default(false)
+  passwordHash       String
+  passwordSalt       String
+  createdAt          DateTime  @default(now())
+  lastLoginAt        DateTime?
+}
+
+model Product {
+  id        String          @id
+  sku       String          @unique
+  name      String
+  category  String
+  unit      String
+  costPrice Float
+  salePrice Float
+  stock     Int
+  minStock  Int
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  movements StockMovement[]
+}
+
+model StockMovement {
+  id              String   @id
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id])
+  productSku      String
+  productName     String
+  productCategory String
+  type            String
+  quantity        Int
+  unitCost        Float
+  unitPrice       Float
+  totalRevenue    Float
+  totalCost       Float
+  profit          Float
+  channelOrReason String
+  customerName    String
+  actorId         String
+  actorName       String
+  createdAt       DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([productId])
+  @@index([type])
+}
+
+model AuditLog {
+  id          String   @id
+  timestamp   DateTime @default(now())
+  actorId     String
+  actorName   String
+  actorEmail  String
+  action      String
+  entityType  String
+  entityId    String
+  entityLabel String
+  summary     String
+  beforeJson  String?
+  afterJson   String?
+
+  @@index([timestamp])
+  @@index([entityType])
+  @@index([actorId])
+}
+
+model RefreshSession {
+  id        String   @id
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
