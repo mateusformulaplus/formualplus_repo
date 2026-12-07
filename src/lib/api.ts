@@ -1,3 +1,7 @@
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL ?? 'https://formualplus-repo-wxzk.onrender.com'
+).replace(/\/+$/, '');
+
 let memoryToken: string | null = null;
 let onUnauthorizedCallback: (() => void) | null = null;
 let refreshPromise: Promise<boolean> | null = null;
@@ -19,9 +23,9 @@ export async function refreshSession(): Promise<string | null> {
 
   const rotate = async (): Promise<boolean> => {
     try {
-      const res = await fetch('/api/auth/refresh', {
+      const res = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
         method: 'POST',
-        credentials: 'same-origin',
+        credentials: 'include',
       });
       if (!res.ok) return false;
       const data = await res.json() as { accessToken?: string };
@@ -63,10 +67,10 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
       headers.set('Authorization', `Bearer ${memoryToken}`);
     }
 
-    const res = await fetch(path, {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       headers,
-      credentials: options.credentials ?? 'same-origin',
+      credentials: options.credentials ?? 'include',
     });
 
     if (

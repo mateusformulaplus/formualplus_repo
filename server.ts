@@ -40,6 +40,16 @@ declare module 'fastify' {
 const PORT = Number(process.env.PORT || 3000);
 const ACCESS_TOKEN_TTL_MS = 1000 * 60 * 15;
 const REFRESH_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30;
+const allowedOrigins = new Set(
+  [process.env.APP_URL, ...(process.env.CORS_ORIGINS || '').split(',')]
+    .map((origin) => origin?.trim())
+    .filter((origin): origin is string => Boolean(origin))
+    .map((origin) => new URL(origin).origin)
+);
+if (process.env.NODE_ENV !== 'production') {
+  allowedOrigins.add('http://localhost:5173');
+  allowedOrigins.add('http://127.0.0.1:5173');
+}
 const SESSION_SECRET =
   (process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim()) ||
   crypto.randomBytes(32).toString('hex');
@@ -104,7 +114,7 @@ function setRefreshCookie(reply: FastifyReply, token: string): void {
     `Max-Age=${maxAge}`,
     'Path=/api/auth',
     'HttpOnly',
-    'SameSite=Strict',
+    `SameSite=${process.env.NODE_ENV === 'production' ? 'None' : 'Strict'}`,
   ];
   if (process.env.NODE_ENV === 'production') parts.push('Secure');
   reply.header('set-cookie', parts.join('; '));
@@ -113,7 +123,7 @@ function setRefreshCookie(reply: FastifyReply, token: string): void {
 function clearRefreshCookie(reply: FastifyReply): void {
   reply.header(
     'set-cookie',
-    'refresh_token=; Max-Age=0; Path=/api/auth; HttpOnly; SameSite=Strict'
+    `refresh_token=; Max-Age=0; Path=/api/auth; HttpOnly; SameSite=${process.env.NODE_ENV === 'production' ? 'None; Secure' : 'Strict'}`
   );
 }
 
@@ -384,6 +394,24 @@ async function startServer() {
   });
 
   app.decorateRequest('currentUser', null);
+
+  app.addHook('onRequest', async (request, reply) => {
+    const origin = request.headers.origin;
+    if (origin && !allowedOrigins.has(origin)) {
+      return reply.code(403).send({ error: 'Origem não permitida.' });
+    }
+    if (origin) {
+      reply
+        .header('access-control-allow-origin', origin)
+        .header('access-control-allow-credentials', 'true')
+        .header('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
+        .header('access-control-allow-headers', 'Authorization, Content-Type')
+        .header('vary', 'Origin');
+    }
+    if (request.method === 'OPTIONS') {
+      return reply.code(204).send();
+    }
+  });
 
   // Healthcheck
   app.get('/api/health', async () => {
