@@ -190,6 +190,30 @@ export function ProductsView({
     }
   }
 
+  async function handleToggleProductActive(p: Product) {
+    const nextActive = !p.active;
+    const confirmed = window.confirm(
+      nextActive
+        ? `Reativar o produto "${p.name}" no catálogo?`
+        : `Inativar o produto "${p.name}"? Ele continuará disponível no histórico, mas sairá das operações e do catálogo ativo.`
+    );
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      await apiFetch(`/api/products/${p.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ active: nextActive }),
+      });
+      onRefresh();
+    } catch (err) {
+      setFormError(err instanceof ApiError ? err.message : 'Erro ao alterar o status do produto.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -391,14 +415,30 @@ export function ProductsView({
                             </button>
                           )}
                           {canManage && (
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(p)}
-                              aria-label={`Editar ${p.name}`}
-                              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
-                            >
-                              <Edit3 className="h-3.5 w-3.5" />
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(p)}
+                                aria-label={`Editar ${p.name}`}
+                                className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleProductActive(p)}
+                                disabled={submitting}
+                                aria-label={`${p.active ? 'Inativar' : 'Ativar'} ${p.name}`}
+                                title={p.active ? 'Inativar produto' : 'Ativar produto'}
+                                className={`px-2 py-1 text-xs font-medium border rounded-md transition-colors whitespace-nowrap disabled:opacity-60 ${
+                                  p.active
+                                    ? 'text-slate-700 bg-slate-50 border-slate-200 hover:bg-slate-100'
+                                    : 'text-emerald-800 bg-emerald-50 border-emerald-200 hover:bg-emerald-100'
+                                }`}
+                              >
+                                {p.active ? 'Inativar' : 'Ativar'}
+                              </button>
+                            </>
                           )}
                         </div>
                       </td>
