@@ -856,6 +856,144 @@ async function startServer() {
     }
   );
 
+  app.patch(
+    '/api/categories/:id',
+    { preHandler: [requireAuth, requireAnyPermission(['manageProducts'])] },
+    async (request, reply) => {
+      const actor = request.currentUser!;
+      const params = request.params as { id: string };
+      const body = (request.body ?? {}) as Record<string, unknown>;
+      const categoryId = sanitizeText(params.id, 64);
+      const name = sanitizeText(body.name, 80);
+
+      if (!name || name.length < 2) {
+        return reply.code(400).send({ error: 'Informe um nome de categoria válido.' });
+      }
+
+      try {
+        const category = await prisma.$transaction(async (tx) => {
+          const existing = await tx.productCategory.findUnique({ where: { id: categoryId } });
+          if (!existing) {
+            throw new HttpRouteError(404, 'Categoria não encontrada.');
+          }
+          const allCategories = await tx.productCategory.findMany();
+          const duplicate = allCategories.find(
+            (item) =>
+              item.id !== categoryId &&
+              item.name.trim().toLocaleLowerCase('pt-BR') === name.trim().toLocaleLowerCase('pt-BR')
+          );
+          if (duplicate) {
+            throw new HttpRouteError(409, 'Já existe uma categoria com esse nome.');
+          }
+
+          const updated = await tx.productCategory.update({
+            where: { id: categoryId },
+            data: { name },
+          });
+
+          await tx.product.updateMany({
+            where: { category: existing.name },
+            data: { category: name },
+          });
+          await tx.stockMovement.updateMany({
+            where: { productCategory: existing.name },
+            data: { productCategory: name },
+          });
+
+          await appendAuditLog(tx, {
+            actorId: actor.id,
+            actorName: actor.name,
+            actorEmail: actor.email,
+            action: 'PRODUCT_UPDATE',
+            entityType: 'product',
+            entityId: updated.id,
+            entityLabel: updated.name,
+            summary: `Renomeou a categoria "${existing.name}" para "${updated.name}".`,
+            before: { category: existing.name },
+            after: { category: updated.name },
+          });
+
+          return updated;
+        });
+
+        return {
+          category: {
+            id: category.id,
+            name: category.name,
+            createdAt: category.createdAt.toISOString(),
+            updatedAt: category.updatedAt.toISOString(),
+          },
+        };
+      } catch (err) {
+        if (err instanceof HttpRouteError) {
+          return reply.code(err.status).send({ error: err.message });
+        }
+        throw err;
+      }
+    }
+  );
+
+  app.delete(
+    '/api/categories/:id',
+    { preHandler: [requireAuth, requireAnyPermission(['manageProducts'])] },
+    async (request, reply) => {
+      const actor = request.currentUser!;
+      const params = request.params as { id: string };
+      const categoryId = sanitizeText(params.id, 64);
+
+      try {
+        await prisma.$transaction(async (tx) => {
+          const existing = await tx.productCategory.findUnique({ where: { id: categoryId } });
+          if (!existing) {
+            throw new HttpRouteError(404, 'Categoria não encontrada.');
+          }
+          if (existing.name === 'Sem categoria') {
+            throw new HttpRouteError(400, 'A categoria "Sem categoria" não pode ser excluída.');
+          }
+
+          const usedByProducts = await tx.product.count({ where: { category: existing.name } });
+          if (usedByProducts > 0) {
+            const fallback = await tx.productCategory.upsert({
+              where: { name: 'Sem categoria' },
+              create: { id: createId('cat'), name: 'Sem categoria' },
+              update: {},
+            });
+
+            await tx.product.updateMany({
+              where: { category: existing.name },
+              data: { category: fallback.name },
+            });
+            await tx.stockMovement.updateMany({
+              where: { productCategory: existing.name },
+              data: { productCategory: fallback.name },
+            });
+          }
+
+          await tx.productCategory.delete({ where: { id: categoryId } });
+          await appendAuditLog(tx, {
+            actorId: actor.id,
+            actorName: actor.name,
+            actorEmail: actor.email,
+            action: 'PRODUCT_UPDATE',
+            entityType: 'product',
+            entityId: existing.id,
+            entityLabel: existing.name,
+            summary: `Excluiu a categoria "${existing.name}".`,
+            before: { category: existing.name },
+            after: null,
+          });
+        });
+
+        return reply.code(204).send();
+      } catch (err) {
+        if (err instanceof HttpRouteError) {
+          return reply.code(err.status).send({ error: err.message });
+        }
+        throw err;
+      }
+    }
+  );
+
   app.get(
     '/api/products',
     {

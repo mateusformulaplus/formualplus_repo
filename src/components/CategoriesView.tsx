@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Plus, Search, Tags, XCircle } from 'lucide-react';
+import { Check, Edit3, Plus, Search, Tags, Trash2, X, XCircle } from 'lucide-react';
 import { apiFetch, ApiError, formatDateTime } from '../lib/api';
 import type { ProductCategory, PublicUser } from '../types';
 
@@ -15,6 +15,8 @@ export function CategoriesView({ currentUser, onCategoryAdded }: CategoriesViewP
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<ProductCategory | null>(null);
+  const [editingName, setEditingName] = useState('');
 
   const canManage = currentUser.permissions.manageProducts;
 
@@ -54,6 +56,49 @@ export function CategoriesView({ currentUser, onCategoryAdded }: CategoriesViewP
       onCategoryAdded();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Erro ao adicionar categoria.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleEditCategory(categoryId: string) {
+    if (!editingName.trim()) {
+      setError('Informe o nome da categoria.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      await apiFetch(`/api/categories/${categoryId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: editingName.trim() }),
+      });
+      setEditingCategory(null);
+      setEditingName('');
+      await loadCategories();
+      onCategoryAdded();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Erro ao editar categoria.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleDeleteCategory(category: ProductCategory) {
+    const confirmed = window.confirm(
+      `Excluir a categoria "${category.name}"? Produtos vinculados serão enviados para "Sem categoria".`
+    );
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      await apiFetch(`/api/categories/${category.id}`, { method: 'DELETE' });
+      await loadCategories();
+      onCategoryAdded();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Erro ao excluir categoria.');
     } finally {
       setSubmitting(false);
     }
@@ -139,13 +184,75 @@ export function CategoriesView({ currentUser, onCategoryAdded }: CategoriesViewP
                   <span className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
                     <Tags className="h-4 w-4" />
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 truncate">{category.name}</p>
-                    <p className="text-xs text-slate-500">
-                      Criada em {formatDateTime(category.createdAt)}
-                    </p>
-                  </div>
+                  {editingCategory?.id === category.id ? (
+                    <input
+                      value={editingName}
+                      onChange={(event) => setEditingName(event.target.value)}
+                      maxLength={80}
+                      autoFocus
+                      className="w-full max-w-sm px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700"
+                    />
+                  ) : (
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-900 truncate">{category.name}</p>
+                      <p className="text-xs text-slate-500">
+                        Criada em {formatDateTime(category.createdAt)}
+                      </p>
+                    </div>
+                  )}
                 </div>
+                {canManage && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    {editingCategory?.id === category.id ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleEditCategory(category.id)}
+                          disabled={submitting}
+                          aria-label={`Salvar categoria ${category.name}`}
+                          className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg disabled:opacity-60"
+                        >
+                          <Check className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCategory(null);
+                            setEditingName('');
+                          }}
+                          aria-label="Cancelar edição"
+                          className="p-2 text-slate-500 hover:bg-slate-100 rounded-lg"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCategory(category);
+                            setEditingName(category.name);
+                            setError(null);
+                          }}
+                          aria-label={`Editar categoria ${category.name}`}
+                          className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg"
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCategory(category)}
+                          disabled={submitting}
+                          aria-label={`Excluir categoria ${category.name}`}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-60"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>
