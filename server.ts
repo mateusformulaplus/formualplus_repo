@@ -681,9 +681,13 @@ async function startServer() {
         .filter((p) => p.stock <= p.minStock)
         .sort((a, b) => a.stock - b.stock);
       const outOfStockCount = activeProducts.filter((p) => p.stock === 0).length;
+      const activeProductIds = new Set(activeProducts.map((p) => p.id));
 
       const monthSales = movements.filter(
-        (m) => m.type === 'VENDA' && parseMonthKey(m.createdAt) === selectedMonth
+        (m) =>
+          m.type === 'VENDA' &&
+          activeProductIds.has(m.productId) &&
+          parseMonthKey(m.createdAt) === selectedMonth
       );
       const monthlyUnitsSold = monthSales.reduce((acc, s) => acc + s.quantity, 0);
       const monthlyRevenue = Number(monthSales.reduce((acc, s) => acc + s.totalRevenue, 0).toFixed(2));
@@ -694,7 +698,12 @@ async function startServer() {
 
       const seriesMonths = availableMonths.slice(0, 6).reverse();
       const monthlySeries: MonthlySeriesPoint[] = seriesMonths.map((mKey) => {
-        const sales = movements.filter((m) => m.type === 'VENDA' && parseMonthKey(m.createdAt) === mKey);
+        const sales = movements.filter(
+          (m) =>
+            m.type === 'VENDA' &&
+            activeProductIds.has(m.productId) &&
+            parseMonthKey(m.createdAt) === mKey
+        );
         const rev = Number(sales.reduce((acc, s) => acc + s.totalRevenue, 0).toFixed(2));
         const cost = Number(sales.reduce((acc, s) => acc + s.totalCost, 0).toFixed(2));
         const prof = Number(sales.reduce((acc, s) => acc + s.profit, 0).toFixed(2));
@@ -709,7 +718,6 @@ async function startServer() {
         };
       });
 
-      const activeProductIds = new Set(activeProducts.map((p) => p.id));
       const allRows = canViewFinancials
         ? buildMonthlyProductRows(products.filter((p) => p.active), movements, selectedMonth)
         : [];
