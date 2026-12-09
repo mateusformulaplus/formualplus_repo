@@ -10,6 +10,7 @@ import {
   Menu,
   Package,
   ShieldCheck,
+  Tags,
   X,
 } from 'lucide-react';
 import {
@@ -33,12 +34,14 @@ import { ReportsView } from './components/ReportsView';
 import { UsersView } from './components/UsersView';
 import { AuditLogsView } from './components/AuditLogsView';
 import { MovementModal } from './components/MovementModal';
+import { CategoriesView } from './components/CategoriesView';
 
-type NavTab = 'dashboard' | 'products' | 'movements' | 'reports' | 'users' | 'audit';
+type NavTab = 'dashboard' | 'products' | 'categories' | 'movements' | 'reports' | 'users' | 'audit';
 
 const TAB_TITLES: Record<NavTab, string> = {
   dashboard: 'Visão Geral',
   products: 'Produtos & Estoque',
+  categories: 'Categorias',
   movements: 'Baixa & Movimentações',
   reports: 'Relatórios & Lucro Mensal',
   users: 'Usuários & Permissões',
@@ -146,6 +149,9 @@ export default function App() {
     }
     if (p.viewProducts || p.manageProducts) {
       items.push({ id: 'products', label: 'Produtos & Estoque', icon: Package });
+    }
+    if (p.viewProducts || p.manageProducts) {
+      items.push({ id: 'categories', label: 'Categorias', icon: Tags });
     }
     if (p.stockWriteOff || p.stockEntry || p.viewProducts) {
       items.push({ id: 'movements', label: 'Baixa & Movimentações', icon: ArrowDownRight });
@@ -485,6 +491,13 @@ export default function App() {
               loading={productsLoading}
               onRefresh={triggerGlobalRefresh}
               onOpenMovementModal={openMovementModal}
+            />
+          )}
+
+          {activeTab === 'categories' && (currentUser.permissions.viewProducts || currentUser.permissions.manageProducts) && (
+            <CategoriesView
+              currentUser={currentUser}
+              onCategoryAdded={triggerGlobalRefresh}
             />
           )}
 

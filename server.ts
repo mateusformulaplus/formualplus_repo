@@ -745,6 +745,118 @@ async function startServer() {
 
   // Products
   app.get(
+    '/api/categories',
+    {
+      preHandler: [
+        requireAuth,
+        requireAnyPermission(['viewProducts', 'manageProducts', 'stockEntry', 'stockWriteOff', 'viewReports']),
+      ],
+    },
+    async () => {
+      const defaultNames = [
+        'Suplementos',
+        'Vitaminas & Minerais',
+        'Dermocosméticos',
+        'Nutrição Esportiva',
+        'Fitoterápicos',
+      ];
+
+      await Promise.all(
+        defaultNames.map((name) =>
+          prisma.productCategory.upsert({
+            where: { name },
+            create: { id: createId('cat'), name },
+            update: {},
+          })
+        )
+      );
+
+      const [categories, products] = await Promise.all([
+        prisma.productCategory.findMany(),
+        prisma.product.findMany({ select: { category: true } }),
+      ]);
+      const names = new Set(categories.map((category) => category.name));
+      for (const product of products) {
+        if (product.category.trim()) names.add(product.category.trim());
+      }
+
+      const rows = await Promise.all(
+        Array.from(names).map(async (name) => {
+          const existing = categories.find((category) => category.name === name);
+          if (existing) return existing;
+          return prisma.productCategory.create({
+            data: { id: createId('cat'), name },
+          });
+        })
+      );
+
+      return {
+        categories: rows
+          .map((category) => ({
+            id: category.id,
+            name: category.name,
+            createdAt: category.createdAt.toISOString(),
+            updatedAt: category.updatedAt.toISOString(),
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+      };
+    }
+  );
+
+  app.post(
+    '/api/categories',
+    { preHandler: [requireAuth, requireAnyPermission(['manageProducts'])] },
+    async (request, reply) => {
+      const actor = request.currentUser!;
+      const body = (request.body ?? {}) as Record<string, unknown>;
+      const name = sanitizeText(body.name, 80);
+      if (!name || name.length < 2) {
+        return reply.code(400).send({ error: 'Informe um nome de categoria válido.' });
+      }
+
+      try {
+        const existing = await prisma.productCategory.findUnique({ where: { name } });
+        if (existing) {
+          return reply.code(409).send({ error: 'Já existe uma categoria com esse nome.' });
+        }
+
+        const category = await prisma.$transaction(async (tx) => {
+          const created = await tx.productCategory.create({
+            data: { id: createId('cat'), name },
+          });
+          await appendAuditLog(tx, {
+            actorId: actor.id,
+            actorName: actor.name,
+            actorEmail: actor.email,
+            action: 'PRODUCT_UPDATE',
+            entityType: 'product',
+            entityId: created.id,
+            entityLabel: created.name,
+            summary: `Cadastrou a categoria "${created.name}".`,
+            before: null,
+            after: { category: created.name },
+          });
+          return created;
+        });
+
+        return reply.code(201).send({
+          category: {
+            id: category.id,
+            name: category.name,
+            createdAt: category.createdAt.toISOString(),
+            updatedAt: category.updatedAt.toISOString(),
+          },
+        });
+      } catch (err) {
+        if (err instanceof HttpRouteError) {
+          return reply.code(err.status).send({ error: err.message });
+        }
+        throw err;
+      }
+    }
+  );
+
+  app.get(
     '/api/products',
     {
       preHandler: [

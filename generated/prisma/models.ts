@@ -11,6 +11,7 @@
 export type * from './models/SystemMeta.ts'
 export type * from './models/User.ts'
 export type * from './models/Product.ts'
+export type * from './models/ProductCategory.ts'
 export type * from './models/StockMovement.ts'
 export type * from './models/AuditLog.ts'
 export type * from './models/RefreshSession.ts'

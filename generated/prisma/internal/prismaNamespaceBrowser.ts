@@ -54,6 +54,7 @@ export const ModelName = {
   SystemMeta: 'SystemMeta',
   User: 'User',
   Product: 'Product',
+  ProductCategory: 'ProductCategory',
   StockMovement: 'StockMovement',
   AuditLog: 'AuditLog',
   RefreshSession: 'RefreshSession'
@@ -123,6 +124,16 @@ export const ProductScalarFieldEnum = {
 } as const
 
 export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
+
+
+export const ProductCategoryScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductCategoryScalarFieldEnum = (typeof ProductCategoryScalarFieldEnum)[keyof typeof ProductCategoryScalarFieldEnum]
 
 
 export const StockMovementScalarFieldEnum = {

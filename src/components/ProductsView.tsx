@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -10,7 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { apiFetch, ApiError, formatBRL } from '../lib/api';
-import type { Product, PublicUser } from '../types';
+import type { Product, ProductCategory, PublicUser } from '../types';
 
 interface ProductsViewProps {
   products: Product[];
@@ -55,16 +55,34 @@ export function ProductsView({
   const [active, setActive] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [managedCategories, setManagedCategories] = useState<ProductCategory[]>([]);
 
   const canManage = currentUser.permissions.manageProducts;
   const canEntry = currentUser.permissions.stockEntry;
   const canWriteOff = currentUser.permissions.stockWriteOff;
 
   const categories = useMemo(() => {
-    const set = new Set(DEFAULT_CATEGORIES);
+    const set = new Set(managedCategories.map((item) => item.name));
+    DEFAULT_CATEGORIES.forEach((category) => set.add(category));
     products.forEach((p) => set.add(p.category));
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  }, [products]);
+  }, [managedCategories, products]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadCategories() {
+      try {
+        const res = await apiFetch<{ categories: ProductCategory[] }>('/api/categories');
+        if (!cancelled) setManagedCategories(res.categories);
+      } catch {
+        if (!cancelled) setManagedCategories([]);
+      }
+    }
+    loadCategories();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

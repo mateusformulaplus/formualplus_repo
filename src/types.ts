@@ -38,6 +38,13 @@ export interface Product {
   updatedAt: string;
 }
 
+export interface ProductCategory {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type StockMovementType = 'VENDA' | 'ENTRADA' | 'PERDA' | 'AJUSTE';
 
 export interface StockMovement {
