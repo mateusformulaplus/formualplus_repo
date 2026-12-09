@@ -73,7 +73,9 @@ export function ProductsView({
     async function loadCategories() {
       try {
         const res = await apiFetch<{ categories: ProductCategory[] }>('/api/categories');
-        if (!cancelled) setManagedCategories(res.categories);
+        if (!cancelled) {
+          setManagedCategories(res.categories);
+        }
       } catch {
         if (!cancelled) setManagedCategories([]);
       }
@@ -83,6 +85,15 @@ export function ProductsView({
       cancelled = true;
     };
   }, []);
+
+  async function reloadCategories() {
+    try {
+      const res = await apiFetch<{ categories: ProductCategory[] }>('/api/categories');
+      setManagedCategories(res.categories);
+    } catch {
+      setManagedCategories([]);
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -104,10 +115,11 @@ export function ProductsView({
   }, [products, search, categoryFilter, stockFilter]);
 
   function openCreateModal() {
+    void reloadCategories();
     setEditingProduct(null);
     setSku('');
     setName('');
-    setCategory('Suplementos');
+    setCategory(categories[0] ?? 'Suplementos');
     setUnit('Frasco');
     setCostPrice('');
     setSalePrice('');
@@ -119,6 +131,7 @@ export function ProductsView({
   }
 
   function openEditModal(p: Product) {
+    void reloadCategories();
     setEditingProduct(p);
     setSku(p.sku);
     setName(p.name);
@@ -459,19 +472,19 @@ export function ProductsView({
                   <label htmlFor="prod-cat" className="block text-xs font-medium text-slate-700 mb-1.5">
                     Categoria
                   </label>
-                  <input
+                  <select
                     id="prod-cat"
-                    list="fp-categories"
                     required
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
-                  />
-                  <datalist id="fp-categories">
+                  >
                     {categories.map((c) => (
-                      <option key={c} value={c} />
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
                     ))}
-                  </datalist>
+                  </select>
                 </div>
                 <div>
                   <label htmlFor="prod-unit" className="block text-xs font-medium text-slate-700 mb-1.5">
