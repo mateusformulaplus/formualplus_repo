@@ -56,6 +56,7 @@ export function ProductsView({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [managedCategories, setManagedCategories] = useState<ProductCategory[]>([]);
+  const [statusModalProduct, setStatusModalProduct] = useState<Product | null>(null);
 
   const canManage = currentUser.permissions.manageProducts;
   const canEntry = currentUser.permissions.stockEntry;
@@ -192,13 +193,6 @@ export function ProductsView({
 
   async function handleToggleProductActive(p: Product) {
     const nextActive = !p.active;
-    const confirmed = window.confirm(
-      nextActive
-        ? `Reativar o produto "${p.name}" no catálogo?`
-        : `Inativar o produto "${p.name}"? Ele continuará disponível no histórico, mas sairá das operações e do catálogo ativo.`
-    );
-    if (!confirmed) return;
-
     setSubmitting(true);
     setFormError(null);
     try {
@@ -206,6 +200,7 @@ export function ProductsView({
         method: 'PATCH',
         body: JSON.stringify({ active: nextActive }),
       });
+      setStatusModalProduct(null);
       onRefresh();
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'Erro ao alterar o status do produto.');
@@ -426,8 +421,7 @@ export function ProductsView({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleToggleProductActive(p)}
-                                disabled={submitting}
+                                onClick={() => setStatusModalProduct(p)}
                                 aria-label={`${p.active ? 'Inativar' : 'Ativar'} ${p.name}`}
                                 title={p.active ? 'Inativar produto' : 'Ativar produto'}
                                 className={`px-2 py-1 text-xs font-medium border rounded-md transition-colors whitespace-nowrap disabled:opacity-60 ${
@@ -473,6 +467,69 @@ export function ProductsView({
               {formError && (
                 <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
                   {formError}
+                </div>
+              )}
+
+              {statusModalProduct && (
+                <div
+                  className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 p-4"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="status-modal-title"
+                >
+                  <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+                    <div className="px-6 py-5 flex items-start gap-3">
+                      <span
+                        className={`mt-0.5 h-9 w-9 shrink-0 rounded-full flex items-center justify-center ${
+                          statusModalProduct.active
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-emerald-50 text-emerald-700'
+                        }`}
+                      >
+                        {statusModalProduct.active ? (
+                          <AlertTriangle className="h-5 w-5" />
+                        ) : (
+                          <CheckCircle2 className="h-5 w-5" />
+                        )}
+                      </span>
+                      <div>
+                        <h2 id="status-modal-title" className="text-base font-semibold text-slate-900">
+                          {statusModalProduct.active ? 'Inativar produto?' : 'Ativar produto?'}
+                        </h2>
+                        <p className="text-sm text-slate-500 mt-1 leading-5">
+                          {statusModalProduct.active
+                            ? `O produto "${statusModalProduct.name}" continuará disponível no histórico, mas sairá das operações e do catálogo ativo.`
+                            : `O produto "${statusModalProduct.name}" voltará a aparecer no catálogo e poderá receber movimentações novamente.`}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setStatusModalProduct(null)}
+                        disabled={submitting}
+                        className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-60 rounded-lg"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleProductActive(statusModalProduct)}
+                        disabled={submitting}
+                        className={`px-4 py-2 text-xs font-medium text-white disabled:opacity-60 rounded-lg ${
+                          statusModalProduct.active
+                            ? 'bg-slate-700 hover:bg-slate-800'
+                            : 'bg-emerald-700 hover:bg-emerald-800'
+                        }`}
+                      >
+                        {submitting
+                          ? 'Processando...'
+                          : statusModalProduct.active
+                            ? 'Inativar produto'
+                            : 'Ativar produto'}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
 
