@@ -486,6 +486,65 @@ export function ProductsView({
                     <div className="px-6 py-5 flex items-start gap-3">
                       <span
                         className={`mt-0.5 h-9 w-9 shrink-0 rounded-full flex items-center justify-center ${
+                          statusModalProduct.active ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'
+                        }`}
+                      >
+                        {statusModalProduct.active ? (
+                          <AlertTriangle className="h-5 w-5" />
+                        ) : (
+                          <CheckCircle2 className="h-5 w-5" />
+                        )}
+                      </span>
+                      <div>
+                        <h2 id="status-modal-title" className="text-base font-semibold text-slate-900">
+                          {statusModalProduct.active ? 'Inativar produto?' : 'Ativar produto?'}
+                        </h2>
+                        <p className="text-sm text-slate-500 mt-1 leading-5">
+                          {statusModalProduct.active
+                            ? `O produto "${statusModalProduct.name}" continuará disponível no histórico, mas sairá das operações e do catálogo ativo.`
+                            : `O produto "${statusModalProduct.name}" voltará a aparecer no catálogo e poderá receber movimentações novamente.`}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setStatusModalProduct(null)}
+                        disabled={submitting}
+                        className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-60 rounded-lg"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleProductActive(statusModalProduct)}
+                        disabled={submitting}
+                        className={`px-4 py-2 text-xs font-medium text-white disabled:opacity-60 rounded-lg ${
+                          statusModalProduct.active ? 'bg-slate-700 hover:bg-slate-800' : 'bg-emerald-700 hover:bg-emerald-800'
+                        }`}
+                      >
+                        {submitting
+                          ? 'Processando...'
+                          : statusModalProduct.active
+                            ? 'Inativar produto'
+                            : 'Ativar produto'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {statusModalProduct && (
+                <div
+                  className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 p-4"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="status-modal-title"
+                >
+                  <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+                    <div className="px-6 py-5 flex items-start gap-3">
+                      <span
+                        className={`mt-0.5 h-9 w-9 shrink-0 rounded-full flex items-center justify-center ${
                           statusModalProduct.active
                             ? 'bg-amber-50 text-amber-700'
                             : 'bg-emerald-50 text-emerald-700'
@@ -697,6 +756,31 @@ export function ProductsView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {statusModalProduct && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+            <div className="px-6 py-5">
+              <h2 className="text-base font-semibold text-slate-900">
+                {statusModalProduct.active ? 'Inativar produto?' : 'Ativar produto?'}
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                {statusModalProduct.active
+                  ? `O produto "${statusModalProduct.name}" sairá do catálogo ativo, mas continuará disponível no histórico.`
+                  : `O produto "${statusModalProduct.name}" voltará ao catálogo ativo.`}
+              </p>
+            </div>
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-3">
+              <button type="button" onClick={() => setStatusModalProduct(null)} disabled={submitting} className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg">
+                Cancelar
+              </button>
+              <button type="button" onClick={() => handleToggleProductActive(statusModalProduct)} disabled={submitting} className="px-4 py-2 text-xs font-medium text-white bg-slate-700 hover:bg-slate-800 disabled:opacity-60 rounded-lg">
+                {submitting ? 'Processando...' : statusModalProduct.active ? 'Inativar produto' : 'Ativar produto'}
+              </button>
+            </div>
           </div>
         </div>
       )}
