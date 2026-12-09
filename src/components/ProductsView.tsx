@@ -538,6 +538,7 @@ export function ProductsView({
                 </div>
               )}
 
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label htmlFor="prod-sku" className="block text-xs font-medium text-slate-700 mb-1.5">
