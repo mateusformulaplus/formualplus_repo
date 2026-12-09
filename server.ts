@@ -709,12 +709,16 @@ async function startServer() {
         };
       });
 
-      const allRows = canViewFinancials ? buildMonthlyProductRows(products, movements, selectedMonth) : [];
+      const activeProductIds = new Set(activeProducts.map((p) => p.id));
+      const allRows = canViewFinancials
+        ? buildMonthlyProductRows(products.filter((p) => p.active), movements, selectedMonth)
+        : [];
       const topProducts = allRows.filter((r) => r.unitsSold > 0).slice(0, 5);
       const maskedLowStock = lowStockProducts.map((p) =>
         maskProductFinancials(p, canViewFinancials || user.permissions.manageProducts)
       );
       const recentMovements = movements
+        .filter((m) => activeProductIds.has(m.productId))
         .slice(0, 8)
         .map((m) => maskMovementFinancials(m, canViewFinancials));
 

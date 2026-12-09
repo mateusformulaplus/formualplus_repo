@@ -160,7 +160,7 @@ export function StockMovementsView({
           className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 max-w-xs focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
         >
           <option value="ALL">Todos os produtos</option>
-          {products.map((p) => (
+          {products.filter((p) => p.active).map((p) => (
             <option key={p.id} value={p.id}>
               {p.sku} · {p.name}
             </option>

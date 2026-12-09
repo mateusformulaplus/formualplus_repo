@@ -44,7 +44,7 @@ export function MovementModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const availableProducts = products.filter((p) => (type === 'ENTRADA' ? true : p.active));
+  const availableProducts = products.filter((p) => p.active);
   const selectedProduct = products.find((p) => p.id === productId) || null;
 
   useEffect(() => {
